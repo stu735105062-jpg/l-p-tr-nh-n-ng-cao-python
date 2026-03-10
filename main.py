@@ -1,11 +1,22 @@
 from database import *
 from tkinter import *
+from tkinter.ttk import Combobox
 from datetime import *
+
+connect()   # tạo database nếu chưa có
+
+selected_index = None
+
 
 def add():
     line = task.get() + '-' + deadline.get() + '-' + status.get()
     write(line)
     show()
+
+    task.set("")
+    deadline.set("")
+    status.set("")
+
 
 def show():
     cv = read()
@@ -13,43 +24,79 @@ def show():
     for i in cv:
         listbox.insert(END, i)
 
+
 def sap_xep():
     cv = sorted(read())
     listbox.delete(0, END)
     for i in cv:
         listbox.insert(END, i)
 
-# xoá công việc
+
 def xoa():
-    cv = read()
-    index = listbox.curselection()
-    if index:
-        del cv[index[0]]
-        f = open("text.txt","w")
-        for i in cv:
-            f.write(i + "\n")
-        f.close()
+    global selected_index
+
+    if selected_index != None:
+        delete(selected_index)
         show()
-# lọc trạng thái
+
+
+def sua():
+    global selected_index
+
+    if selected_index != None:
+        line = task.get() + '-' + deadline.get() + '-' + status.get()
+        update(selected_index, line)
+        show()
+
+
 def loc():
     cv = read()
     listbox.delete(0, END)
+
     for i in cv:
         t = i.split('-')
+
         if len(t) >= 3 and t[2] == loc_status.get():
             listbox.insert(END, i)
 
-# nhắc việc quá hạn
+
 def nhac_viec():
     cv = read()
     today = date.today()
+
     listbox.delete(0, END)
+
     for i in cv:
         t = i.split('-')
+
         if len(t) >= 2:
-            d = datetime.strptime(t[1],"%d/%m/%Y").date()
+            d = datetime.strptime(t[1], "%d/%m/%Y").date()
+
             if d < today:
-                listbox.insert(END,"QUA HAN: "+i)
+                listbox.insert(END, "QUÁ HẠN: " + i)
+
+
+def chon(event):
+    global selected_index
+
+    index = listbox.curselection()
+
+    if index:
+        selected_index = index[0]
+
+        data = listbox.get(selected_index)
+
+        if data.startswith("QUÁ HẠN"):
+            data = data.replace("QUÁ HẠN: ", "")
+
+        t = data.split('-')
+
+        if len(t) >= 3:
+            task.set(t[0])
+            deadline.set(t[1])
+            status.set(t[2])
+
+
 root = Tk()
 
 task = StringVar()
@@ -57,37 +104,58 @@ deadline = StringVar()
 status = StringVar()
 loc_status = StringVar()
 
-root.title('quan ly cong viec')
-root.minsize(height=500,width=500)
+root.title('Quản lý công việc')
+root.minsize(height=500, width=500)
 
-Label(root,text='ung dung quan ly cong viec',fg='red',
-font=('cambria',16),width=25).grid(row=0)
 
-listbox = Listbox(root,width=80,height=20)
-listbox.grid(row=1,columnspan=2)
+Label(root,
+      text='Ứng dụng quản lý công việc',
+      fg='red',
+      font=('cambria', 16),
+      width=25).grid(row=0)
 
-Label(root,text='ten cong viec').grid(row=2,column=0)
-Entry(root,width=30,textvariable=task).grid(row=2,column=1)
 
-Label(root,text='deadline (dd/mm/yyyy)').grid(row=3,column=0)
-Entry(root,width=30,textvariable=deadline).grid(row=3,column=1)
+listbox = Listbox(root, width=80, height=20)
+listbox.grid(row=1, columnspan=2)
 
-Label(root,text='trang thai').grid(row=4,column=0)
-Entry(root,width=30,textvariable=status).grid(row=4,column=1)
+listbox.bind('<<ListboxSelect>>', chon)
 
-Label(root,text='loc trang thai').grid(row=5,column=0)
-Entry(root,width=30,textvariable=loc_status).grid(row=5,column=1)
+
+Label(root, text='Tên công việc').grid(row=2, column=0)
+Entry(root, width=30, textvariable=task).grid(row=2, column=1)
+
+
+Label(root, text='Deadline (dd/mm/yyyy)').grid(row=3, column=0)
+Entry(root, width=30, textvariable=deadline).grid(row=3, column=1)
+
+
+Label(root, text='Trạng thái').grid(row=4, column=0)
+
+status_box = Combobox(root, width=27, textvariable=status)
+status_box['values'] = ('Chưa hoàn thành', 'Đang làm', 'Hoàn thành')
+status_box.grid(row=4, column=1)
+
+
+Label(root,text='Lọc trạng thái').grid(row=5,column=0)
+
+loc_box = Combobox(root,width=27,textvariable=loc_status)
+loc_box['values'] = ('Chưa hoàn thành','Đang làm','Hoàn thành')
+loc_box.grid(row=5,column=1)
+
 
 button = Frame(root)
 
-Button(button,text='them',command=add).pack(side=LEFT)
-Button(button,text='xem',command=show).pack(side=LEFT)
-Button(button,text='sap xep',command=sap_xep).pack(side=LEFT)
-Button(button,text='xoa',command=xoa).pack(side=LEFT)
-Button(button,text='loc',command=loc).pack(side=LEFT)
-Button(button,text='nhac viec',command=nhac_viec).pack(side=LEFT)
-Button(button,text='thoat',command=root.quit).pack(side=LEFT)
+Button(button, text='Thêm', command=add).pack(side=LEFT)
+Button(button, text='Xem', command=show).pack(side=LEFT)
+Button(button, text='Sắp xếp', command=sap_xep).pack(side=LEFT)
+Button(button, text='Sửa', command=sua).pack(side=LEFT)
+Button(button, text='Xóa', command=xoa).pack(side=LEFT)
+Button(button, text='Lọc', command=loc).pack(side=LEFT)
+Button(button, text='Nhắc việc', command=nhac_viec).pack(side=LEFT)
+Button(button, text='Thoát', command=root.quit).pack(side=LEFT)
 
-button.grid(row=6,column=1)
+button.grid(row=6, column=1)
+
+show()
 
 root.mainloop()
