@@ -3,7 +3,7 @@ from tkinter import *
 from tkinter.ttk import Combobox
 from datetime import *
 
-connect()   # tạo database nếu chưa có
+connect()
 
 selected_index = None
 
@@ -131,28 +131,40 @@ Entry(root, width=30, textvariable=deadline).grid(row=3, column=1)
 
 Label(root, text='Trạng thái').grid(row=4, column=0)
 
-status_box = Combobox(root, width=27, textvariable=status)
+status_box = Combobox(root, width=27, textvariable=status, state="readonly")
 status_box['values'] = ('Chưa hoàn thành', 'Đang làm', 'Hoàn thành')
 status_box.grid(row=4, column=1)
 
 
-Label(root,text='Lọc trạng thái').grid(row=5,column=0)
+# -------- khu lọc trạng thái --------
 
-loc_box = Combobox(root,width=27,textvariable=loc_status)
-loc_box['values'] = ('Chưa hoàn thành','Đang làm','Hoàn thành')
-loc_box.grid(row=5,column=1)
+Label(root, text='Lọc trạng thái').grid(row=5, column=0)
 
+loc_frame = Frame(root)
+loc_frame.grid(row=5, column=1)
+
+loc_box = Combobox(loc_frame, width=22, textvariable=loc_status, state="readonly")
+loc_box['values'] = ('Chưa hoàn thành', 'Đang làm', 'Hoàn thành')
+loc_box.pack(side=LEFT, padx=5)
+
+Button(loc_frame,
+       text='Lọc',
+       bg="#4CAF50",
+       fg="white",
+       command=loc).pack(side=LEFT)
+
+
+# -------- khu nút chức năng --------
 
 button = Frame(root)
 
-Button(button, text='Thêm', command=add).pack(side=LEFT)
-Button(button, text='Xem', command=show).pack(side=LEFT)
-Button(button, text='Sắp xếp', command=sap_xep).pack(side=LEFT)
-Button(button, text='Sửa', command=sua).pack(side=LEFT)
-Button(button, text='Xóa', command=xoa).pack(side=LEFT)
-Button(button, text='Lọc', command=loc).pack(side=LEFT)
-Button(button, text='Nhắc việc', command=nhac_viec).pack(side=LEFT)
-Button(button, text='Thoát', command=root.quit).pack(side=LEFT)
+Button(button, text='Thêm', bg="#2196F3", fg="white", command=add).pack(side=LEFT, padx=3)
+Button(button, text='Xem', bg="#607D8B", fg="white", command=show).pack(side=LEFT, padx=3)
+Button(button, text='Sắp xếp', bg="#795548", fg="white", command=sap_xep).pack(side=LEFT, padx=3)
+Button(button, text='Sửa', bg="#FFC107", command=sua).pack(side=LEFT, padx=3)
+Button(button, text='Xóa', bg="#F44336", fg="white", command=xoa).pack(side=LEFT, padx=3)
+Button(button, text='Nhắc việc', bg="#9C27B0", fg="white", command=nhac_viec).pack(side=LEFT, padx=3)
+Button(button, text='Thoát', command=root.quit).pack(side=LEFT, padx=3)
 
 button.grid(row=6, column=1)
 
