@@ -1,178 +1,202 @@
 from database import *
 from tkinter import *
-from tkinter.ttk import *
-from tkinter import messagebox
+from tkinter import ttk, messagebox
 from datetime import *
 
 connect()
 
 selected_index = None
 
-# --- BẢNG CHỌN NGÀY THÁNG NĂM TỰ CHẾ ---
+# chọn ngày
 def mo_lich():
     top = Toplevel(root)
-    top.title("Chọn Deadline")
-    top.geometry("300x280")
-    top.resizable(False, False)
-    
-    header_frame = Frame(top)
-    header_frame.pack(pady=10)
-    
-    Label(header_frame, text="Tháng:").pack(side=LEFT)
-    month_cb = Combobox(header_frame, width=5, state="readonly")
-    month_cb['values'] = [str(m) for m in range(1, 13)]
-    month_cb.set(date.today().month)
-    month_cb.pack(side=LEFT, padx=5)
-    
-    Label(header_frame, text="Năm:").pack(side=LEFT)
-    year_cb = Combobox(header_frame, width=7, state="readonly")
-    year_cb['values'] = [str(y) for y in range(2023, 2035)]
-    year_cb.set(date.today().year)
-    year_cb.pack(side=LEFT, padx=5)
+    top.title("Chọn ngày")
+    top.geometry("250x250")
 
-    def stop_lich(ngay):
-        m = int(month_cb.get())
-        y = int(year_cb.get())
-        selected_date = f"{ngay:02d}/{m:02d}/{y}"
-        deadline.set(selected_date)
+    def chon_ngay(d):
+        selected = f"{d:02d}/{date.today().month:02d}/{date.today().year}"
+        deadline.set(selected)
         top.destroy()
 
-    grid_frame = Frame(top)
-    grid_frame.pack(padx=10, pady=5)
+    for i in range(1,32):
+        r=(i-1)//7
+        c=(i-1)%7
+        Button(top,text=i,width=4,
+               command=lambda x=i:chon_ngay(x)).grid(row=r,column=c)
 
-    for i in range(1, 32):
-        r = (i-1) // 7
-        c = (i-1) % 7
-        Button(grid_frame, text=str(i), width=4, 
-               command=lambda x=i: stop_lich(x)).grid(row=r, column=c, padx=2, pady=2)
 
-# --- LOGIC ---
+# thêm
 def add():
     if not task.get() or not deadline.get():
-        messagebox.showwarning("Lỗi", "Vui lòng nhập tên việc và chọn ngày!")
+        messagebox.showwarning("Lỗi","Nhập đầy đủ")
         return
-    line = task.get() + '-' + deadline.get() + '-' + status.get()
+
+    line = task.get()+'-'+deadline.get()+'-'+status.get()
+
     write(line)
     show()
+
     task.set("")
     deadline.set("")
 
+
+# hiển thị
 def show():
+
+    for i in tree.get_children():
+        tree.delete(i)
+
     cv = read()
-    listbox.delete(0, END)
-    for i in cv:
-        listbox.insert(END, i)
 
-def sap_xep():
-    cv = sorted(read())
-    listbox.delete(0, END)
     for i in cv:
-        listbox.insert(END, i)
+        tree.insert('',END,values=i)
 
+
+# xoá
 def xoa():
     global selected_index
-    if selected_index != None:
+
+    if selected_index!=None:
         delete(selected_index)
         show()
 
+
+# sửa
 def sua():
     global selected_index
-    if selected_index != None:
-        line = task.get() + '-' + deadline.get() + '-' + status.get()
-        update(selected_index, line)
+
+    if selected_index!=None:
+        line = task.get()+'-'+deadline.get()+'-'+status.get()
+        update(selected_index,line)
         show()
 
-def loc():
-    cv = read()
-    listbox.delete(0, END)
-    for i in cv:
-        t = i.split('-')
-        if len(t) >= 3 and t[2] == loc_status.get():
-            listbox.insert(END, i)
 
-def nhac_viec():
-    cv = read()
-    today = date.today()
-    listbox.delete(0, END)
-    for i in cv:
-        t = i.split('-')
-        if len(t) >= 3:
-            if t[2] == "Hoàn thành": continue 
-            try:
-                d = datetime.strptime(t[1], "%d/%m/%Y").date()
-                if d < today:
-                    listbox.insert(END, "QUÁ HẠN: " + i)
-            except: pass
-
+# chọn item
 def chon(event):
     global selected_index
-    index = listbox.curselection()
-    if index:
-        selected_index = index[0]
-        data = listbox.get(selected_index)
-        if data.startswith("QUÁ HẠN"):
-            data = data.replace("QUÁ HẠN: ", "")
-        t = data.split('-')
-        if len(t) >= 3:
-            task.set(t[0])
-            deadline.set(t[1])
-            status.set(t[2])
 
-# --- GIAO DIỆN CHÍNH ---
+    item = tree.selection()
+
+    if item:
+        selected_index = tree.index(item)
+
+        data = tree.item(item)['values']
+
+        task.set(data[0])
+        deadline.set(data[1])
+        status.set(data[2])
+
+
+# lọc trạng thái
+def loc():
+
+    for i in tree.get_children():
+        tree.delete(i)
+
+    cv = read()
+
+    for i in cv:
+        if i[2] == loc_status.get():
+            tree.insert('',END,values=i)
+
+
+# nhắc việc quá hạn
+def nhac_viec():
+
+    for i in tree.get_children():
+        tree.delete(i)
+
+    today = date.today()
+
+    cv = read()
+
+    for i in cv:
+
+        if i[2] == "Hoàn thành":
+            continue
+
+        try:
+            d = datetime.strptime(i[1],"%d/%m/%Y").date()
+
+            if d < today:
+                tree.insert('',END,values=("QUÁ HẠN: "+i[0],i[1],i[2]))
+
+        except:
+            pass
+
+
+# GUI
 root = Tk()
-root.title('Quản lý công việc Pro')
-root.geometry("650x700")
-root.configure(bg="#f0f0f0")
+root.title("Quản lý công việc")
+root.geometry("650x550")
 
 task = StringVar()
 deadline = StringVar()
 status = StringVar(value="Chưa hoàn thành")
 loc_status = StringVar()
 
-header = Label(root, text='QUẢN LÝ CÔNG VIỆC', font=('Segoe UI', 18, 'bold'))
-header.pack(pady=20)
+Label(root,text="QUẢN LÝ CÔNG VIỆC",
+      font=("Arial",18,"bold")).pack(pady=10)
 
-# Khung danh sách
-list_frame = Frame(root)
-list_frame.pack(padx=20, fill=BOTH, expand=True)
-listbox = Listbox(list_frame, font=("Segoe UI", 11), height=10)
-listbox.pack(side=LEFT, fill=BOTH, expand=True)
-listbox.bind('<<ListboxSelect>>', chon)
+# bảng
+frm = Frame(root)
+frm.pack()
 
-# Khung nhập liệu
-input_frame = LabelFrame(root, text=" Chi tiết công việc ", padding=10)
-input_frame.pack(padx=20, pady=10, fill=X)
+tree = ttk.Treeview(frm,columns=(1,2,3),show="headings",height=8)
 
-Label(input_frame, text='Tên việc:').grid(row=0, column=0, sticky=W)
-Entry(input_frame, width=45, textvariable=task).grid(row=0, column=1, pady=5)
+tree.heading(1,text="Công việc")
+tree.heading(2,text="Deadline")
+tree.heading(3,text="Trạng thái")
 
-Label(input_frame, text='Hạn chót:').grid(row=1, column=0, sticky=W)
-deadline_frame = Frame(input_frame)
-deadline_frame.grid(row=1, column=1, sticky=W)
-Entry(deadline_frame, width=35, textvariable=deadline, state="readonly").pack(side=LEFT, pady=5)
-Button(deadline_frame, text="📅", width=4, command=mo_lich).pack(side=LEFT, padx=5)
+tree.pack()
 
-Label(input_frame, text='Trạng thái:').grid(row=2, column=0, sticky=W)
-status_box = Combobox(input_frame, width=43, textvariable=status, state="readonly")
-status_box['values'] = ('Chưa hoàn thành', 'Đang làm', 'Hoàn thành')
-status_box.grid(row=2, column=1, pady=5)
+tree.bind("<<TreeviewSelect>>",chon)
 
-# --- KHUNG LỌC (ĐÃ THÊM LẠI) ---
+# form nhập
+form = Frame(root)
+form.pack(pady=10)
+
+Label(form,text="Tên việc").grid(row=0,column=0)
+Entry(form,textvariable=task,width=40).grid(row=0,column=1)
+
+Label(form,text="Deadline").grid(row=1,column=0)
+
+Entry(form,textvariable=deadline,width=30).grid(row=1,column=1,sticky=W)
+
+Button(form,text="📅",command=mo_lich).grid(row=1,column=1,sticky=E)
+
+Label(form,text="Trạng thái").grid(row=2,column=0)
+
+cb = ttk.Combobox(form,textvariable=status,width=37,state="readonly")
+cb['values'] = ("Chưa hoàn thành","Đang làm","Hoàn thành")
+cb.grid(row=2,column=1)
+
+# lọc
 filter_frame = Frame(root)
-filter_frame.pack(padx=20, pady=10, fill=X)
+filter_frame.pack(pady=10)
 
-Label(filter_frame, text='Lọc theo trạng thái:').pack(side=LEFT)
-loc_box = Combobox(filter_frame, width=25, textvariable=loc_status, state="readonly")
-loc_box['values'] = ('Chưa hoàn thành', 'Đang làm', 'Hoàn thành')
-loc_box.pack(side=LEFT, padx=10)
-Button(filter_frame, text='Lọc ngay', command=loc).pack(side=LEFT)
+Label(filter_frame,text="Lọc trạng thái").pack(side=LEFT)
 
-# Khung nút chức năng
-btn_container = Frame(root)
-btn_container.pack(pady=15)
-funcs = [('Thêm', add), ('Xem', show), ('Sắp xếp', sap_xep), ('Sửa', sua), ('Xóa', xoa), ('Nhắc việc', nhac_viec)]
-for txt, cmd in funcs:
-    Button(btn_container, text=txt, command=cmd).pack(side=LEFT, padx=5)
+loc_box = ttk.Combobox(filter_frame,
+                       textvariable=loc_status,
+                       width=20,
+                       state="readonly")
+
+loc_box['values'] = ("Chưa hoàn thành","Đang làm","Hoàn thành")
+loc_box.pack(side=LEFT,padx=5)
+
+Button(filter_frame,text="Lọc",command=loc).pack(side=LEFT)
+
+# nút chức năng
+btn = Frame(root)
+btn.pack(pady=10)
+
+Button(btn,text="Thêm",width=10,command=add).pack(side=LEFT,padx=5)
+Button(btn,text="Sửa",width=10,command=sua).pack(side=LEFT,padx=5)
+Button(btn,text="Xoá",width=10,command=xoa).pack(side=LEFT,padx=5)
+Button(btn,text="Xem",width=10,command=show).pack(side=LEFT,padx=5)
+Button(btn,text="Nhắc việc",width=10,command=nhac_viec).pack(side=LEFT,padx=5)
 
 show()
+
 root.mainloop()

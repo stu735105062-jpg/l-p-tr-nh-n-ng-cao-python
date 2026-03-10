@@ -1,6 +1,5 @@
 import sqlite3
 
-# tạo database và bảng
 def connect():
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
@@ -18,7 +17,6 @@ def connect():
     conn.close()
 
 
-# thêm công việc
 def write(line):
     t = line.split('-')
 
@@ -34,7 +32,6 @@ def write(line):
     conn.close()
 
 
-# đọc tất cả công việc
 def read():
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
@@ -46,12 +43,11 @@ def read():
 
     cv = []
     for i in data:
-        cv.append(i[0] + "-" + i[1] + "-" + i[2])
+        cv.append(list(i))
 
     return cv
 
 
-# xoá công việc theo index
 def delete(index):
     conn = sqlite3.connect("database.db")
     c = conn.cursor()
@@ -67,7 +63,6 @@ def delete(index):
     conn.close()
 
 
-# sửa công việc
 def update(index, line):
     t = line.split('-')
 
